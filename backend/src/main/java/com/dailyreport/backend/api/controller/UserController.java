@@ -3,9 +3,13 @@ package com.dailyreport.backend.api.controller;
 import com.dailyreport.backend.api.dto.ChangePasswordRequest;
 import com.dailyreport.backend.api.dto.UserRequest;
 import com.dailyreport.backend.api.dto.UserResponse;
+import com.dailyreport.backend.security.JwtUtil;
 import com.dailyreport.backend.service.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+    private final JwtUtil jwtUtil;
 
     /**
      * GET /api/users/me（自分のプロフィール取得）
@@ -42,8 +47,21 @@ public class UserController {
     @PutMapping("/me")
     public ResponseEntity<UserResponse> updateProfile(
             @RequestBody @Valid UserRequest request,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(userService.updateProfile(request, userDetails.getUsername()));
+            @AuthenticationPrincipal UserDetails userDetails,
+            HttpServletResponse response) {
+        UserResponse updated = userService.updateProfile(request, userDetails.getUsername());
+        // メールアドレスが変わった場合、新しいJWTをCookieに上書きして認証を維持する
+        if (!request.email().equals(userDetails.getUsername())) {
+            String newToken = jwtUtil.generateToken(request.email());
+            ResponseCookie cookie = ResponseCookie.from("token", newToken)
+                    .httpOnly(true)
+                    .path("/")
+                    .sameSite("Strict")
+                    .maxAge(7 * 24 * 60 * 60)
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        }
+        return ResponseEntity.ok(updated);
     }
 
     /**

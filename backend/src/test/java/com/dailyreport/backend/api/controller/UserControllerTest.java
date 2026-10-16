@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -89,6 +90,30 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("更新後名前"))
                 .andExpect(jsonPath("$.notificationEnabled").value(false));
+    }
+
+    @Test
+    @WithMockUser(username = "old@example.com")
+    void updateProfile_メールアドレス変更時_新しいJWTがCookieにセットされる() throws Exception {
+        UserResponse response = new UserResponse(1L, "テストユーザー", "new@example.com",
+                LocalTime.of(9, 0), true);
+        when(userService.updateProfile(any(), eq("old@example.com"))).thenReturn(response);
+        when(jwtUtil.generateToken("new@example.com")).thenReturn("new.jwt.token");
+
+        String requestBody = """
+                {
+                    "name": "テストユーザー",
+                    "email": "new@example.com",
+                    "workStartTime": "09:00:00",
+                    "notificationEnabled": true
+                }
+                """;
+
+        mockMvc.perform(put("/api/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Set-Cookie", containsString("token=new.jwt.token")));
     }
 
     @Test
