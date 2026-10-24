@@ -40,9 +40,12 @@ const Sidebar = ({ isMobile = false, isOpen = false, onClose }: SidebarProps) =>
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
-    apiClient.get<{ name: string }>('/api/users/me').then((res) => {
-      setUserName(res.data.name);
-    }).catch(() => {});
+    apiClient
+      .get<{ name: string }>('/api/users/me')
+      .then((res) => {
+        setUserName(res.data.name);
+      })
+      .catch(() => {});
   }, []);
 
   /** ログアウト処理：サーバーでCookieを削除してログインページへ遷移 */
@@ -78,9 +81,7 @@ const Sidebar = ({ isMobile = false, isOpen = false, onClose }: SidebarProps) =>
   return (
     <>
       {/* モバイル時：バックドロップ（クリックでドロワーを閉じる） */}
-      {isMobile && isOpen && (
-        <div style={S.backdrop} onClick={onClose} />
-      )}
+      {isMobile && isOpen && <div style={S.backdrop} onClick={onClose} />}
 
       <div style={sidebarStyle}>
         {/* モバイル時：閉じるボタン */}
@@ -119,10 +120,7 @@ const Sidebar = ({ isMobile = false, isOpen = false, onClose }: SidebarProps) =>
             <div style={S.avatar}>{userName.charAt(0).toUpperCase() || 'U'}</div>
             <div>
               <div style={S.userName}>{userName || '...'}</div>
-              <div
-                style={{ ...S.userEmail, cursor: 'pointer' }}
-                onClick={handleLogout}
-              >
+              <div style={{ ...S.userEmail, cursor: 'pointer' }} onClick={handleLogout}>
                 ログアウト
               </div>
             </div>

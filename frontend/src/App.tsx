@@ -15,23 +15,51 @@ import { AuthProvider } from './context/AuthContext';
 function App() {
   return (
     <AuthProvider>
-    <BrowserRouter>
-      <Routes>
-        {/* 認証不要ページ */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/public" element={<PublicReportsPage />} />
+      <BrowserRouter>
+        <Routes>
+          {/* 認証不要ページ */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/public" element={<PublicReportsPage />} />
 
-        {/* 認証必要ページ */}
-        <Route path="/reports" element={<PrivateRoute><ReportListPage /></PrivateRoute>} />
-        <Route path="/reports/new" element={<PrivateRoute><ReportFormPage /></PrivateRoute>} />
-        <Route path="/reports/:id/edit" element={<PrivateRoute><ReportFormPage /></PrivateRoute>} />
-        <Route path="/settings" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
+          {/* 認証必要ページ */}
+          <Route
+            path="/reports"
+            element={
+              <PrivateRoute>
+                <ReportListPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/reports/new"
+            element={
+              <PrivateRoute>
+                <ReportFormPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/reports/:id/edit"
+            element={
+              <PrivateRoute>
+                <ReportFormPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <PrivateRoute>
+                <ProfilePage />
+              </PrivateRoute>
+            }
+          />
 
-        {/* 未定義パスはログインへリダイレクト */}
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* 未定義パスはログインへリダイレクト */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }
