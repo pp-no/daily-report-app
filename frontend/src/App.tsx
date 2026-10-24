@@ -20,7 +20,7 @@ function App() {
         {/* 認証不要ページ */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/public" element={<PrivateRoute><PublicReportsPage /></PrivateRoute>} />
+        <Route path="/public" element={<PublicReportsPage />} />
 
         {/* 認証必要ページ */}
         <Route path="/reports" element={<PrivateRoute><ReportListPage /></PrivateRoute>} />

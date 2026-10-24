@@ -36,13 +36,13 @@ const NAV_ITEMS: NavItem[] = [
 const Sidebar = ({ isMobile = false, isOpen = false, onClose }: SidebarProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setUnauthenticated } = useAuth();
+  const { authState, setUnauthenticated } = useAuth();
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
     apiClient.get<{ name: string }>('/api/users/me').then((res) => {
       setUserName(res.data.name);
-    });
+    }).catch(() => {});
   }, []);
 
   /** ログアウト処理：サーバーでCookieを削除してログインページへ遷移 */
@@ -114,18 +114,29 @@ const Sidebar = ({ isMobile = false, isOpen = false, onClose }: SidebarProps) =>
         </nav>
 
         {/* ユーザーエリア */}
-        <div style={S.userArea}>
-          <div style={S.avatar}>{userName.charAt(0).toUpperCase() || 'U'}</div>
-          <div>
-            <div style={S.userName}>{userName || '...'}</div>
-            <div
-              style={{ ...S.userEmail, cursor: 'pointer' }}
-              onClick={handleLogout}
-            >
-              ログアウト
+        {authState === 'authenticated' ? (
+          <div style={S.userArea}>
+            <div style={S.avatar}>{userName.charAt(0).toUpperCase() || 'U'}</div>
+            <div>
+              <div style={S.userName}>{userName || '...'}</div>
+              <div
+                style={{ ...S.userEmail, cursor: 'pointer' }}
+                onClick={handleLogout}
+              >
+                ログアウト
+              </div>
             </div>
           </div>
-        </div>
+        ) : authState === 'unauthenticated' ? (
+          <div style={S.userArea}>
+            <div
+              style={{ ...S.userEmail, cursor: 'pointer', color: '#94a3b8' }}
+              onClick={() => navigate('/login')}
+            >
+              ログインする →
+            </div>
+          </div>
+        ) : null}
       </div>
     </>
   );
