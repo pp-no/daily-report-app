@@ -6,6 +6,7 @@ import com.dailyreport.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -29,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
 
     /** POST /api/auth/register（ユーザー登録） */
     @PostMapping("/register")
@@ -56,6 +60,7 @@ public class AuthController {
     private void setTokenCookie(HttpServletResponse response, String token) {
         ResponseCookie cookie = ResponseCookie.from("token", token)
                 .httpOnly(true)
+                .secure(cookieSecure)
                 .path("/")
                 .sameSite("Strict")
                 .maxAge(7 * 24 * 60 * 60) // 7日間
@@ -66,6 +71,7 @@ public class AuthController {
     private void clearTokenCookie(HttpServletResponse response) {
         ResponseCookie cookie = ResponseCookie.from("token", "")
                 .httpOnly(true)
+                .secure(cookieSecure)
                 .path("/")
                 .sameSite("Strict")
                 .maxAge(0)

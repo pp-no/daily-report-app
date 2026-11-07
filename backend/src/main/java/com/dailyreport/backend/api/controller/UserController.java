@@ -8,6 +8,7 @@ import com.dailyreport.backend.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,9 @@ public class UserController {
 
     private final UserService userService;
     private final JwtUtil jwtUtil;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
 
     /**
      * GET /api/users/me（自分のプロフィール取得）
@@ -55,6 +59,7 @@ public class UserController {
             String newToken = jwtUtil.generateToken(request.email());
             ResponseCookie cookie = ResponseCookie.from("token", newToken)
                     .httpOnly(true)
+                    .secure(cookieSecure)
                     .path("/")
                     .sameSite("Strict")
                     .maxAge(7 * 24 * 60 * 60)

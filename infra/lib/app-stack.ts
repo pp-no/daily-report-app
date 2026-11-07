@@ -1,4 +1,5 @@
 import * as cdk from 'aws-cdk-lib/core';
+import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
@@ -18,12 +19,13 @@ export class AppStack extends cdk.Stack {
 
     // ===== セキュリティグループ =====
 
-    // ALB（インターネットからのHTTPのみ許可）
+    // ALB（インターネットからのHTTP/HTTPS許可）
     const albSg = new ec2.SecurityGroup(this, 'AlbSg', {
       vpc,
       description: 'ALB security group',
     });
     albSg.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), 'HTTP from internet');
+    albSg.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), 'HTTPS from internet');
 
     // バックエンド ECS（ALBからの8080のみ許可）
     const backendSg = new ec2.SecurityGroup(this, 'BackendSg', {
@@ -65,6 +67,8 @@ export class AppStack extends cdk.Stack {
         SPRING_MAIL_PORT: '587',
         SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: 'true',
         SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: 'true',
+        // 本番環境は HTTPS なので Cookie に Secure 属性を付与する
+        APP_COOKIE_SECURE: 'true',
       },
       secrets: {
         // Secrets Manager から実行時に取得（平文でタスク定義に残らない）
@@ -159,14 +163,34 @@ export class AppStack extends cdk.Stack {
       },
     });
 
+    // ===== ACM 証明書 =====
+    // cdk.json の context キー "certificateArn" に ACM 証明書 ARN を設定してからデプロイする
+    const certificateArn = this.node.tryGetContext('certificateArn') as string;
+    if (!certificateArn) {
+      throw new Error('Context key "certificateArn" is required. Set it in cdk.json or pass --context certificateArn=<ARN>');
+    }
+    const certificate = acm.Certificate.fromCertificateArn(this, 'Certificate', certificateArn);
+
     // ===== ALB リスナー =====
-    // デフォルト → フロントエンド、/api/* → バックエンド
-    const listener = alb.addListener('Listener', {
+
+    // HTTP(80) → HTTPS(443) リダイレクト
+    alb.addListener('HttpListener', {
       port: 80,
+      defaultAction: elbv2.ListenerAction.redirect({
+        protocol: 'HTTPS',
+        port: '443',
+        permanent: true,
+      }),
+    });
+
+    // HTTPS(443)：デフォルト → フロントエンド、/api/* → バックエンド
+    const httpsListener = alb.addListener('HttpsListener', {
+      port: 443,
+      certificates: [certificate],
       defaultTargetGroups: [frontendTg],
     });
 
-    listener.addTargetGroups('BackendRule', {
+    httpsListener.addTargetGroups('BackendRule', {
       priority: 10,
       conditions: [elbv2.ListenerCondition.pathPatterns(['/api/*'])],
       targetGroups: [backendTg],
@@ -174,7 +198,7 @@ export class AppStack extends cdk.Stack {
 
     // ===== 出力 =====
     new cdk.CfnOutput(this, 'AlbUrl', {
-      value: `http://${alb.loadBalancerDnsName}`,
+      value: `https://${alb.loadBalancerDnsName}`,
       description: 'アプリケーションのURL',
     });
   }
