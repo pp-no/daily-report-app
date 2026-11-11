@@ -8,6 +8,9 @@ import com.dailyreport.backend.domain.exception.ReportAccessDeniedException;
 import com.dailyreport.backend.domain.exception.ReportNotFoundException;
 import com.dailyreport.backend.domain.repository.DailyReportRepository;
 import com.dailyreport.backend.domain.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -91,21 +94,22 @@ class DailyReportServiceTest {
     @Test
     void getMyReports_正常系_日報一覧が返る() {
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(reportRepository.findByUserIdOrderByReportDateDesc(1L)).thenReturn(List.of(testReport));
+        when(reportRepository.findByUserIdWithUser(1L, PageRequest.of(0, 12)))
+                .thenReturn(new PageImpl<>(List.of(testReport), PageRequest.of(0, 12), 1));
 
-        List<DailyReportResponse> result = dailyReportService.getMyReports("test@example.com");
+        Page<DailyReportResponse> result = dailyReportService.getMyReports("test@example.com", 0, 12);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).title()).isEqualTo("テスト日報");
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).title()).isEqualTo("テスト日報");
         // リポジトリが1回だけ呼ばれたことを確認
-        verify(reportRepository, times(1)).findByUserIdOrderByReportDateDesc(1L);
+        verify(reportRepository, times(1)).findByUserIdWithUser(1L, PageRequest.of(0, 12));
     }
 
     @Test
     void getMyReports_ユーザーが存在しない場合_例外がスロー() {
         when(userRepository.findByEmail("notfound@example.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> dailyReportService.getMyReports("notfound@example.com"))
+        assertThatThrownBy(() -> dailyReportService.getMyReports("notfound@example.com", 0, 12))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("ユーザーが見つかりません");
     }

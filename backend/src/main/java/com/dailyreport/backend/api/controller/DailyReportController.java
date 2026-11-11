@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.data.domain.Page;
 
-import java.util.List;
-
 /**
  * 日報コントローラー
  *
@@ -35,11 +33,14 @@ public class DailyReportController {
     /**
      * GET /api/reports（自分の日報一覧取得）
      * JWT から取得したメールアドレスを使って、ログイン中のユーザーの日報だけを返す。
+     * ページネーション対応。page=0&size=12 形式でリクエストする（公開一覧と同じ形式）。
      */
     @GetMapping
-    public ResponseEntity<List<DailyReportResponse>> getMyReports(
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(dailyReportService.getMyReports(userDetails.getUsername()));
+    public ResponseEntity<Page<DailyReportResponse>> getMyReports(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size) {
+        return ResponseEntity.ok(dailyReportService.getMyReports(userDetails.getUsername(), page, size));
     }
 
     /**

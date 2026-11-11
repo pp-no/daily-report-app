@@ -67,12 +67,13 @@ class DailyReportControllerTest {
                 "今日やったこと", "明日やること", "所感", "まとめ",
                 false, null, null
         );
-        when(dailyReportService.getMyReports("test@example.com")).thenReturn(List.of(response));
+        when(dailyReportService.getMyReports("test@example.com", 0, 12))
+                .thenReturn(new PageImpl<>(List.of(response), PageRequest.of(0, 12), 1));
 
         mockMvc.perform(get("/api/reports"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("テスト日報"))
-                .andExpect(jsonPath("$[0].id").value(1));
+                .andExpect(jsonPath("$.content[0].title").value("テスト日報"))
+                .andExpect(jsonPath("$.content[0].id").value(1));
     }
 
     @Test

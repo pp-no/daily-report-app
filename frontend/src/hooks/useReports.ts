@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../api/client';
-import type { DailyReport, DailyReportRequest } from '../types/report';
+import type { DailyReport, DailyReportRequest, PageResponse } from '../types/report';
+
+const PAGE_SIZE = 12;
 
 /**
  * 日報のCRUD操作と状態管理をまとめたカスタムフック
@@ -11,25 +13,55 @@ export const useReports = () => {
   const [reports, setReports] = useState<DailyReport[]>([]);
   // API通信中かどうか（ローディング表示の制御に使う）
   const [loading, setLoading] = useState(false);
+  // 追加ページ取得中かどうか（「もっと見る」ボタンの制御に使う）
+  const [loadingMore, setLoadingMore] = useState(false);
+  // 最後のページまで取得済みかどうか
+  const [isLast, setIsLast] = useState(true);
+  // 現在表示中のページ番号
+  const [page, setPage] = useState(0);
   // エラーメッセージ（正常時はnull）
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * 自分の日報一覧を取得する
-   * GET /api/reports → DailyReportController.getMyReports()
+   * 自分の日報一覧の先頭ページを取得する
+   * GET /api/reports?page=0&size=12 → DailyReportController.getMyReports()
    * JWTトークンからログイン中のユーザーを特定してそのユーザーの日報だけ返ってくる
    */
   const fetchReports = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<DailyReport[]>('/api/reports');
-      setReports(response.data);
+      const response = await apiClient.get<PageResponse<DailyReport>>(
+        `/api/reports?page=0&size=${PAGE_SIZE}`
+      );
+      setReports(response.data.content);
+      setIsLast(response.data.last);
+      setPage(0);
     } catch {
       setError('日報の取得に失敗しました');
     } finally {
       // 成功・失敗どちらでもローディングを終了する
       setLoading(false);
+    }
+  };
+
+  /**
+   * 次のページを読み込んで既存一覧に追加する
+   */
+  const loadMoreReports = async () => {
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const response = await apiClient.get<PageResponse<DailyReport>>(
+        `/api/reports?page=${nextPage}&size=${PAGE_SIZE}`
+      );
+      setReports((prev) => [...prev, ...response.data.content]);
+      setIsLast(response.data.last);
+      setPage(nextPage);
+    } catch {
+      setError('日報の取得に失敗しました');
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -75,5 +107,16 @@ export const useReports = () => {
     void fetchReports();
   }, []);
 
-  return { reports, loading, error, fetchReports, createReport, updateReport, deleteReport };
+  return {
+    reports,
+    loading,
+    loadingMore,
+    isLast,
+    error,
+    fetchReports,
+    loadMoreReports,
+    createReport,
+    updateReport,
+    deleteReport,
+  };
 };

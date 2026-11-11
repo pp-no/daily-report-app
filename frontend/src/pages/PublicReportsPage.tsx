@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../api/client';
-import type { DailyReport } from '../types/report';
+import type { DailyReport, PageResponse } from '../types/report';
 import Layout from '../components/Layout';
 import useIsMobile from '../hooks/useIsMobile';
-
-/** Spring Page レスポンス型 */
-interface PageResponse<T> {
-  content: T[];
-  last: boolean;
-  totalElements: number;
-}
 
 const PAGE_SIZE = 12;
 
@@ -68,13 +61,15 @@ const PublicReportsPage = () => {
         </div>
 
         {loading && <p style={S.message}>読み込み中...</p>}
-        {!loading && reports.length === 0 && (
-          <p style={S.message}>公開日報がまだありません</p>
-        )}
+        {!loading && reports.length === 0 && <p style={S.message}>公開日報がまだありません</p>}
 
         <div style={gridStyle}>
           {reports.map((report) => (
-            <PublicReportCard key={report.id} report={report} onDetail={() => setSelected(report)} />
+            <PublicReportCard
+              key={report.id}
+              report={report}
+              onDetail={() => setSelected(report)}
+            />
           ))}
         </div>
 
@@ -93,13 +88,7 @@ const PublicReportsPage = () => {
 };
 
 /** 公開日報カード */
-const PublicReportCard = ({
-  report,
-  onDetail,
-}: {
-  report: DailyReport;
-  onDetail: () => void;
-}) => (
+const PublicReportCard = ({ report, onDetail }: { report: DailyReport; onDetail: () => void }) => (
   <div style={S.card}>
     <div style={S.cardHeader}>
       <span style={S.userName}>{report.userName}</span>
@@ -124,7 +113,9 @@ const DetailModal = ({ report, onClose }: { report: DailyReport; onClose: () => 
           </p>
           <h2 style={S.modalTitle}>{report.title}</h2>
         </div>
-        <button style={S.closeButton} onClick={onClose}>✕</button>
+        <button style={S.closeButton} onClick={onClose}>
+          ✕
+        </button>
       </div>
       <div style={S.modalBody}>
         <Section label="今日やったこと" content={report.todayTasks} />

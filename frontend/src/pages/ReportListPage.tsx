@@ -8,7 +8,16 @@ import type { DailyReport } from '../types/report';
 const ReportListPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { reports, loading, error, deleteReport, fetchReports } = useReports();
+  const {
+    reports,
+    loading,
+    loadingMore,
+    isLast,
+    error,
+    deleteReport,
+    fetchReports,
+    loadMoreReports,
+  } = useReports();
 
   /**
    * 日報削除
@@ -66,6 +75,14 @@ const ReportListPage = () => {
             onDelete={() => handleDelete(report.id)}
           />
         ))}
+
+        {!loading && !isLast && (
+          <div style={S.loadMoreArea}>
+            <button style={S.loadMoreButton} onClick={loadMoreReports} disabled={loadingMore}>
+              {loadingMore ? '読み込み中...' : 'もっと見る'}
+            </button>
+          </div>
+        )}
       </div>
     </Layout>
   );
@@ -104,8 +121,12 @@ const ReportItem = ({
           </span>
         </div>
         <div style={S.cardActions}>
-          <button style={S.editButton} onClick={onEdit}>編集</button>
-          <button style={S.deleteButton} onClick={onDelete}>削除</button>
+          <button style={S.editButton} onClick={onEdit}>
+            編集
+          </button>
+          <button style={S.deleteButton} onClick={onDelete}>
+            削除
+          </button>
         </div>
       </div>
       <p style={S.todayTasks}>{report.todayTasks}</p>
@@ -228,6 +249,21 @@ const S = {
     display: '-webkit-box',
     WebkitLineClamp: 2,
     WebkitBoxOrient: 'vertical' as const,
+  },
+  loadMoreArea: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: 32,
+  },
+  loadMoreButton: {
+    background: 'transparent',
+    color: '#3b82f6',
+    border: '1px solid #3b82f6',
+    borderRadius: 8,
+    padding: '10px 32px',
+    fontSize: 14,
+    fontWeight: 600,
+    cursor: 'pointer',
   },
 };
 

@@ -16,8 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-import java.util.List;
-
 /**
  * 日報サービス
  *
@@ -35,12 +33,12 @@ public class DailyReportService {
     private final DailyReportRepository reportRepository;
     private final UserRepository userRepository;
 
-    /** 自分の日報一覧を日付の新しい順で返す。 */
+    /** 自分の日報一覧をページ単位で返す。JOIN FETCH でN+1を解消。 */
     @Transactional(readOnly = true)
-    public List<DailyReportResponse> getMyReports(String email) {
+    public Page<DailyReportResponse> getMyReports(String email, int page, int size) {
         User user = findUserByEmail(email);
-        return reportRepository.findByUserIdOrderByReportDateDesc(user.getId())
-                .stream().map(DailyReportResponse::from).toList();
+        return reportRepository.findByUserIdWithUser(user.getId(), PageRequest.of(page, size))
+                .map(DailyReportResponse::from);
     }
 
     /** 日報の詳細を返す。他人の日報にアクセスしようとすると 403 を返す。 */
