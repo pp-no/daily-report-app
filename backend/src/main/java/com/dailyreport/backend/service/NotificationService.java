@@ -10,13 +10,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
  * メール通知サービス
  *
- * スケジューラーから呼ばれる通知処理のビジネスロジックをここに集約する。
- * スケジューラー（NotificationScheduler）はタイミングの制御のみを担い、
+ * 通知処理のビジネスロジックをここに集約する。
+ * スケジューラー（NotificationScheduler）はタイミングの制御のみ、
+ * コントローラー（NotificationController）はHTTPの入出力のみを担い、
  * 実際の「誰に何を送るか」はこのサービスが責任を持つ。
  *
  * 【@Transactional(readOnly = true)】
@@ -62,5 +64,27 @@ public class NotificationService {
                         }
                     });
         }
+    }
+
+    /**
+     * 指定ユーザーへ昨日の日報サマリーを今すぐ送信する（動作確認用）。
+     * 日報の有無に関わらず送信を確認できるよう、朝の通知と違い、
+     * 日報がない・まとめ欄が空の場合もダミーテキストで送信する。
+     *
+     * @param email 送信先ユーザーのメールアドレス
+     */
+    public void sendTestNotification(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("ユーザーが見つかりません"));
+
+        LocalDate yesterday = LocalDate.now(ZoneId.of("Asia/Tokyo")).minusDays(1);
+
+        String summary = reportRepository.findByUserIdAndReportDate(user.getId(), yesterday)
+                .map(report -> report.getSummary() != null && !report.getSummary().isBlank()
+                        ? report.getSummary()
+                        : "（サマリーが未入力のため、テスト用のダミーテキストを使用しています）")
+                .orElse("（昨日の日報が存在しないため、テスト用のダミーテキストを使用しています）");
+
+        mailService.sendDailyReportSummary(user.getEmail(), user.getName(), yesterday, summary);
     }
 }
