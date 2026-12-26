@@ -7,6 +7,14 @@ import useIsMobile from '../hooks/useIsMobile';
 import type { DailyReport, DailyReportRequest } from '../types/report';
 import Layout from '../components/Layout';
 
+/** 端末のローカル日付を YYYY-MM-DD 形式で返す（toISOString は UTC になるため使わない） */
+const getTodayString = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+};
+
 /** 日報作成・編集画面（idパラメータがあれば編集、なければ作成） */
 const ReportFormPage = () => {
   const navigate = useNavigate();
@@ -21,7 +29,7 @@ const ReportFormPage = () => {
     tomorrowTasks: '',
     impression: '',
     summary: '',
-    reportDate: new Date().toISOString().split('T')[0],
+    reportDate: getTodayString(),
     isPublic: false,
   });
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +124,12 @@ const ReportFormPage = () => {
     }
   };
 
-  if (loading) return <Layout><div style={{ padding: 32, color: '#64748b', fontSize: 14 }}>読み込み中...</div></Layout>;
+  if (loading)
+    return (
+      <Layout>
+        <div style={{ padding: 32, color: '#64748b', fontSize: 14 }}>読み込み中...</div>
+      </Layout>
+    );
 
   // モバイル時は1カラム、デスクトップ時は2カラム
   const containerStyle: React.CSSProperties = {
@@ -142,11 +155,7 @@ const ReportFormPage = () => {
             </p>
           </div>
           <div style={S.headerActions}>
-            <button
-              type="button"
-              style={S.cancelButton}
-              onClick={() => navigate('/reports')}
-            >
+            <button type="button" style={S.cancelButton} onClick={() => navigate('/reports')}>
               キャンセル
             </button>
             <button
@@ -175,11 +184,7 @@ const ReportFormPage = () => {
                 >
                   キャンセル
                 </button>
-                <button
-                  type="button"
-                  style={S.draftButton}
-                  onClick={executeDraftSave}
-                >
+                <button type="button" style={S.draftButton} onClick={executeDraftSave}>
                   非公開にして保存
                 </button>
               </div>
@@ -213,7 +218,9 @@ const ReportFormPage = () => {
               />
             </div>
             <div style={S.field}>
-              <label style={S.label}>今日やったこと <span style={S.required}>*</span></label>
+              <label style={S.label}>
+                今日やったこと <span style={S.required}>*</span>
+              </label>
               <textarea
                 value={form.todayTasks}
                 onChange={(e) => setForm({ ...form, todayTasks: e.target.value })}
@@ -224,7 +231,9 @@ const ReportFormPage = () => {
               />
             </div>
             <div style={S.field}>
-              <label style={S.label}>明日やること <span style={S.required}>*</span></label>
+              <label style={S.label}>
+                明日やること <span style={S.required}>*</span>
+              </label>
               <textarea
                 value={form.tomorrowTasks}
                 onChange={(e) => setForm({ ...form, tomorrowTasks: e.target.value })}
